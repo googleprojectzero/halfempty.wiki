@@ -22,13 +22,8 @@ exec 3<>${tempfile:=$(mktemp)} && rm -f ${tempfile}
 # Save input to the (unlinked) temporary file
 cat >&3
 
-# Run your program (with redirection)
-if ! yourprogram --yourargs <&3; then
-    exit 0 # keep this file if program fails
-fi
-
-# or with filename parameter
-if ! yourprogram --youargs /proc/self/fd/3; then
+# Run your program
+if ! yourprogram --yourargs /dev/stdin <&3; then
     exit 0 # keep this file if program fails
 fi
 
