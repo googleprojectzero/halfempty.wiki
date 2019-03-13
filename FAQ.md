@@ -10,7 +10,7 @@ You will need to create a temporary file if your application does this, see the 
 
 ### **Q.** I need to create short lived temporary files with very strict resource limits.
 
-It's easy to write scripts that trap 'EXIT' or 'TERM' events and clean up any temporary resources, and most UNIX programmers are familiar with this shell syntax. However, if you are enforcing strict resource limits then your script might be terminated before the handlers can run.
+It's easy to write scripts that `trap` `EXIT` or `TERM` events and clean up any temporary resources, and most UNIX programmers are familiar with this shell syntax. However, if you are enforcing strict resource limits then your script might be terminated before the handlers can run.
 
 A more correct, but arguably esoteric syntax would be like this:
 
