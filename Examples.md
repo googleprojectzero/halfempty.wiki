@@ -292,3 +292,151 @@ else
     exit 1  # no leak, discard this input
 fi
 ```
+
+
+<a name="resources" />
+
+## Controlling Resource Limits
+
+You're trying to minimize a testcase in an application that can consume significant resources when given malformed input, such as allocating lots of memory or creating large files.
+
+Halfempty can limit the resources available to the application so that is harmlessly terminated. The full list of resources you can control is described in the `setrlimit` [manual](https://linux.die.net/man/3/setrlimit), but let's examine some common scenarios.
+
+### Limiting Memory Allocation
+
+You want to minimize a crash testcase, but the application is badly behaved and might allocate significant memory if given incorrect input.
+
+Here is an example written in C, every letter 'M' in the input causes a 64k memory allocation!
+
+```c
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv)
+{
+    char *lineptr = NULL;
+    size_t size;
+
+    while (getline(&lineptr, &size, stdin) > 0) {
+        if (strchr(lineptr, 'm')) {
+            if (malloc(64 * 1024) == NULL) {
+                fprintf(stderr, "memory allocation failure\n");
+                return 1;
+            }
+        }
+
+        if (strstr(lineptr, "crash"))
+            *(char *)(0) = 'C';
+    }
+
+    return 0;
+}
+```
+
+Let's try it with a 1GB virtual memory size limit, here's the test script:
+
+```bash
+#!/bin/sh
+./eatmemory
+
+if test $? -eq 139; then
+    exit 0  # Segmentation Fault, keep this input
+else
+    exit 1  # discard this input
+fi
+```
+
+And we run it with an address space limit of `0x40000000` (That's 1GB, `1 * 1024 * 1024 * 1024` bytes)
+
+```
+$ halfempty --limit=RLIMIT_AS=0x40000000 ./testcase.sh /usr/share/dict/words
+╭│   │ ── halfempty ───────────────────────────────────────────────── v0.30 ──
+╰│  2│ A fast, parallel testcase minimization tool
+ ╰───╯ ───────────────────────────────────────────────────────── by @taviso ──
+
+Input file "/usr/share/dict/words" is now 4953680 bytes, starting strategy "bisect"...
+Verifying the original input executes successfully... (skip with --noverify)
+** Message: 15:29:41.591: This program expected `./testcase.sh` to return successfully
+** Message: 15:29:41.591: for the original input (i.e. exitcode zero).
+** Message: 15:29:41.591: Try it yourself to verify it's working.
+** Message: 15:29:41.591: Use a command like: `cat /usr/share/dict/words | ./testcase.sh || echo failed`
+```
+
+Oops, I guess we were too aggressive, let's try 2GB instead:
+
+```
+$ halfempty --limit=RLIMIT_AS=0x80000000 ./testcase.sh /usr/share/dict/words
+╭│   │ ── halfempty ───────────────────────────────────────────────── v0.30 ──
+╰│  2│ A fast, parallel testcase minimization tool
+ ╰───╯ ───────────────────────────────────────────────────────── by @taviso ──
+
+Input file "/usr/share/dict/words" is now 4953680 bytes, starting strategy "bisect"...
+Verifying the original input executes successfully... (skip with --noverify)
+The original input file succeeded after 2.3 seconds.
+New finalized size: 4953680 (depth=2) real=0.0s, user=0.0s, speedup=~-0.0s
+New finalized size: 2476840 (depth=4) real=0.2s, user=0.2s, speedup=~0.0s
+New finalized size: 1238420 (depth=7) real=0.4s, user=0.5s, speedup=~0.1s
+New finalized size: 619210 (depth=8) real=0.5s, user=0.6s, speedup=~0.1s
+New finalized size: 309605 (depth=11) real=0.6s, user=0.7s, speedup=~0.1s
+New finalized size: 154803 (depth=13) real=0.6s, user=0.8s, speedup=~0.1s
+New finalized size: 77402 (depth=14) real=0.7s, user=0.8s, speedup=~0.1s
+New finalized size: 38702 (depth=16) real=0.7s, user=0.9s, speedup=~0.1s
+New finalized size: 19352 (depth=19) real=0.8s, user=0.9s, speedup=~0.1s
+New finalized size: 9677 (depth=21) real=0.9s, user=1.0s, speedup=~0.1s
+New finalized size: 4840 (depth=23) real=1.0s, user=1.1s, speedup=~0.1s
+New finalized size: 2422 (depth=25) real=1.1s, user=1.2s, speedup=~0.1s
+New finalized size: 1213 (depth=27) real=1.2s, user=1.3s, speedup=~0.1s
+New finalized size: 609 (depth=28) real=1.3s, user=1.3s, speedup=~0.1s
+New finalized size: 307 (depth=31) real=1.4s, user=1.5s, speedup=~0.1s
+New finalized size: 156 (depth=32) real=1.4s, user=1.5s, speedup=~0.1s
+New finalized size: 81 (depth=35) real=1.5s, user=1.7s, speedup=~0.1s
+New finalized size: 44 (depth=36) real=1.6s, user=1.7s, speedup=~0.1s
+New finalized size: 26 (depth=38) real=1.7s, user=1.8s, speedup=~0.1s
+New finalized size: 22 (depth=42) real=1.7s, user=1.9s, speedup=~0.1s
+New finalized size: 18 (depth=45) real=1.8s, user=1.9s, speedup=~0.1s
+New finalized size: 14 (depth=46) real=1.8s, user=2.0s, speedup=~0.1s
+New finalized size: 10 (depth=47) real=1.9s, user=2.0s, speedup=~0.1s
+New finalized size: 8 (depth=48) real=1.9s, user=2.0s, speedup=~0.1s
+New finalized size: 6 (depth=52) real=2.0s, user=2.1s, speedup=~0.1s
+New finalized size: 5 (depth=53) real=2.0s, user=2.1s, speedup=~0.1s
+Reached the end of our path through tree, all nodes were finalized
+117 nodes failed, 66 worked, 51 discarded, 1 collapsed
+8.263 seconds of compute was required for final path
+
+Strategy "bisect" complete, output 5 bytes
+Input file "/usr/share/dict/words" is now 5 bytes, starting strategy "zero"...
+Verifying the original input executes successfully... (skip with --noverify)
+The original input file succeeded after 0.0 seconds.
+New finalized size: 5 (depth=2) real=0.0s, user=0.0s, speedup=~-0.0s
+Reached the end of our path through tree, all nodes were finalized
+8 nodes failed, 1 worked, 0 discarded, 1 collapsed
+0.083 seconds of compute was required for final path
+
+Strategy "zero" complete, output 5 bytes
+All work complete, generating output halfempty.out (size: 5)
+$ cat halfempty.out 
+crash
+```
+
+It works perfectly!
+
+> Note: When an application reaches the `RLIMIT_AS` limit, allocations will start to fail, no signal is sent.
+
+### Limiting CPU Time
+
+You're trying to minimize a crash, but some inputs can cause your program to enter an infinite loop. One way to handle this would be using `--timeout`
+
+`$ halfempty --timeout 30 ./yourscript.sh yourinput`
+
+This sends a `SIGALRM` after 30 seconds, and your application can clean up. However, if your application is very badly behaved, it might catch `SIGALRM` and try to continue. You can enforce a hard limit that cannot be caught using `RLIMIT_CPU`, once the limit is reached your application will be sent a `SIGKILL`.
+
+`$ halfempty --limit=RLIMIT_CPU=30 ./yourscript.sh yourinput`
+
+> Note: If you need to create temporary files, please read this [FAQ](https://github.com/googleprojectzero/halfempty/wiki/FAQ#q-i-need-to-create-short-lived-temporary-files-with-very-strict-resource-limits) question, you can't trap a `SIGKILL` and clean up so you need to be careful!
+
+### Limiting File Size
+
+You need to prevent an application from creating huge files on error.
+
+You can use `RLIMIT_FSIZE` to limit the size of files an application can create.
