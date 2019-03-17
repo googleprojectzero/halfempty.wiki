@@ -471,3 +471,5 @@ fi
 ```
 
 You can do anything you like in your script, simply `exit 0` if the input was interesting (e.g. causes a crash) and `exit 1` if it was not interesting.
+
+Halfempty isn't just for minimizing crashes, you can minimize an input that succeeds when it shouldn't, or when output doesn't match the expected output, and so on.
