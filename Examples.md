@@ -456,14 +456,14 @@ If your application doesn't handle any signals, then by default signals that cau
 | SIGFPE        | 8             | 136           |
 | SIGSEGV       | 11            | 139           |
 
-In your test script, you would do something like this
+In your test script, the shell puts the return code of the last application in the variable `$?`, so you would do something like this:
 
 ```bash
 #!/bin/sh
 
 yourprogram --yourargs
 
-if test $? -eq 132
+if test $? -eq 132; then
     exit 0 # SIGILL, save this input!
 else
     exit 1 # Not interested, discard
