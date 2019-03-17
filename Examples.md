@@ -440,3 +440,34 @@ This sends a `SIGALRM` after 30 seconds, and your application can clean up. Howe
 You need to prevent an application from creating huge files on error.
 
 You can use `RLIMIT_FSIZE` to limit the size of files an application can create.
+
+<a name="returncode" />
+
+## Understanding Return Codes
+
+If your application doesn't handle any signals, then by default signals that cause termination will cause your exit code to be `128 + signo`. Here is a table of the most common signals that cause crashes for easy reference.
+
+| Signal Name   | Signal Number | Exit Code     |
+| ------------- | ------------- | ------------- |
+| SIGILL        | 4             | 132           |
+| SIGTRAP       | 5             | 133           |
+| SIGABRT       | 6             | 134           |
+| SIGBUS        | 7             | 135           |
+| SIGFPE        | 8             | 136           |
+| SIGSEGV       | 11            | 139           |
+
+In your test script, you would do something like this
+
+```bash
+#!/bin/sh
+
+yourprogram --yourargs
+
+if test $? -eq 132
+    exit 0 # SIGILL, save this input!
+else
+    exit 1 # Not interested, discard
+fi
+```
+
+You can do anything you like in your script, simply `exit 0` if the input was interesting (e.g. causes a crash) and `exit 1` if it was not interesting.
