@@ -473,3 +473,22 @@ fi
 You can do anything you like in your script, simply `exit 0` if the input was interesting (e.g. causes a crash) and `exit 1` if it was not interesting.
 
 Halfempty isn't just for minimizing crashes, you can minimize an input that succeeds when it shouldn't, or when output doesn't match the expected output, and so on.
+
+<a name="gdb" />
+
+## Interacting with GDB
+
+Sometimes your target program might crash with a different crash accidentally found during minimization. One solution might be to use gdb to verify the crash site.
+
+```bash
+#!/bin/sh
+exec gdb -q                                                                 \
+         -ex 'r'                                                            \
+         -ex 'q !($_siginfo.si_signo == 11 && $pc == 0x00007ffff763f2e7)'   \
+         -ex 'q 1'                                                          \
+         --args yourprogram --yourparams
+```
+
+This will exit 0 if the signal number and crash address match, or 1 otherwise.
+
+You can test various things such as registers (`$rip`, `$eax`, etc), fault address (`$_siginfo._sifields._sigfault.si_addr`), and many more. If you want to see more things you can test, try the command `show conv` in gdb.
