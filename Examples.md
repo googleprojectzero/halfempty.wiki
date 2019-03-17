@@ -144,7 +144,7 @@ Reached the end of our path through tree, all nodes were finalized
 Strategy "bisect" complete, output 85 bytes
 All work complete, generating output halfempty.out (size: 85)
 ```
-Halfempty reduced the testcase to just 85 inputs, must more manageable to debug.
+Halfempty reduced the testcase to just 85 inputs, much more manageable to debug.
 
 Let's verify it worked by taking a new screenshot and comparing them:
 
