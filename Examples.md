@@ -181,5 +181,114 @@ $ DISPLAY=:1 import -window 4194320 png:golden.png
 ```
 > Note that firefox actually has a `--screenshot` option, but this example can be applied to other applications.
 
+<a name="memleak"/>
 
+## Minimizing Memory Leaks
 
+Using [LSAN](https://github.com/google/sanitizers/wiki/AddressSanitizerLeakSanitizer), [Valgrind](http://valgrind.org/) or other tools it's possible to minimize an input that causes memory leaks or other errors in your program.
+
+For this example, I've used the following simple C program that leaks memory if the input contains the string "leaky".
+
+```c
+$ cat leaky.c 
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv)
+{
+    char *lineptr = NULL;
+    size_t size;
+
+    while (getline(&lineptr, &size, stdin) > 0) {
+        if (strstr(lineptr, "leaky"))
+            return 0;
+    }
+
+    free(lineptr);
+    return 0;
+}
+```
+### Valgrind
+
+A minimal example using valgrind.
+
+```bash
+#!/bin/sh
+# In this example, the test application reads stdin, see the halfempty wiki if
+# you need an example of creating temporary files.
+#
+# choose an exitcode your application wont use, like 42 in this example
+valgrind --error-exitcode=42   \
+         --quiet               \
+         --leak-check=full     \
+         leaky
+
+if test $? -eq 42; then
+    exit 0  # leak occurred, keep this input
+else
+    exit 1  # no leak, discard this input
+fi
+```
+
+Use this command to find the leak.
+```bash
+$ halfempty ./leakcheck.sh /usr/share/dict/words 
+╭│   │ ── halfempty ───────────────────────────────────────────────── v0.30 ──
+╰│  2│ A fast, parallel testcase minimization tool
+ ╰───╯ ───────────────────────────────────────────────────────── by @taviso ──
+
+Input file "/usr/share/dict/words" is now 4953680 bytes, starting strategy "bisect"...
+Verifying the original input executes successfully... (skip with --noverify)
+The original input file succeeded after 0.3 seconds.
+New finalized size: 4953680 (depth=2) real=0.0s, user=0.0s, speedup=~-0.0s
+New finalized size: 2476840 (depth=4) real=0.9s, user=1.5s, speedup=~0.6s
+New finalized size: 1238420 (depth=6) real=1.8s, user=2.4s, speedup=~0.6s
+New finalized size: 619210 (depth=8) real=2.8s, user=3.4s, speedup=~0.6s
+New finalized size: 309605 (depth=11) real=3.5s, user=4.9s, speedup=~1.4s
+New finalized size: 154803 (depth=12) real=4.0s, user=5.4s, speedup=~1.4s
+New finalized size: 77402 (depth=14) real=4.8s, user=6.4s, speedup=~1.6s
+New finalized size: 38702 (depth=17) real=5.9s, user=7.8s, speedup=~1.9s
+New finalized size: 19352 (depth=18) real=6.3s, user=8.3s, speedup=~2.0s
+New finalized size: 9677 (depth=20) real=6.9s, user=9.5s, speedup=~2.6s
+New finalized size: 4840 (depth=23) real=7.7s, user=10.8s, speedup=~3.1s
+New finalized size: 2422 (depth=25) real=8.6s, user=11.8s, speedup=~3.2s
+New finalized size: 1213 (depth=27) real=9.7s, user=12.6s, speedup=~2.9s
+New finalized size: 609 (depth=28) real=10.1s, user=13.1s, speedup=~2.9s
+New finalized size: 307 (depth=31) real=10.8s, user=14.2s, speedup=~3.5s
+New finalized size: 156 (depth=33) real=11.6s, user=15.3s, speedup=~3.7s
+New finalized size: 81 (depth=34) real=12.2s, user=15.9s, speedup=~3.7s
+New finalized size: 44 (depth=36) real=13.0s, user=16.5s, speedup=~3.5s
+New finalized size: 26 (depth=39) real=14.2s, user=17.8s, speedup=~3.6s
+New finalized size: 17 (depth=41) real=14.8s, user=18.8s, speedup=~3.9s
+New finalized size: 13 (depth=44) real=15.5s, user=20.2s, speedup=~4.7s
+New finalized size: 9 (depth=45) real=15.7s, user=20.5s, speedup=~4.8s
+New finalized size: 7 (depth=49) real=17.2s, user=22.7s, speedup=~5.5s
+New finalized size: 6 (depth=55) real=18.9s, user=25.2s, speedup=~6.3s
+Reached the end of our path through tree, all nodes were finalized
+87 nodes failed, 54 worked, 26 discarded, 1 collapsed
+56.959 seconds of compute was required for final path
+
+Strategy "bisect" complete, output 6 bytes
+All work complete, generating output halfempty.out (size: 6)
+$ cat halfempty.out 
+leaky
+$
+```
+
+### LSAN
+
+By default, LeakSanitizer uses exit code 23 when a leak is detected, so a minimal example would be
+
+```bash
+#!/bin/sh
+# In this example, the test application reads stdin, see the halfempty wiki if
+# you need an example of creating temporary files.
+leaky
+
+if test $? -eq 23; then
+    exit 0  # leak occurred, keep this input
+else
+    exit 1  # no leak, discard this input
+fi
+```
