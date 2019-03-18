@@ -31,7 +31,7 @@ yourprogram --yourargs ${tempfile}
 
 Now the following command will find the simplest testcase that takes at least 10 seconds to run:
 
-`$ halfempty --timeout 10 timeout.sh testcase`
+`$ halfempty --timeout 10 ./timeout.sh testcase`
 
 <a name="guiinput"/>
 
@@ -117,7 +117,7 @@ wait %gnome-calculator
 Now use this command to find the minimal input required to make `gnome-calculator` look the way it does in the golden image.
 
 ```
-$ halfempty sendinput.sh input.txt 
+$ halfempty ./sendinput.sh input.txt 
 ╭│   │ ── halfempty ───────────────────────────────────────────────── v0.30 ──
 ╰│  2│ A fast, parallel testcase minimization tool
  ╰───╯ ───────────────────────────────────────────────────────── by @taviso ──
