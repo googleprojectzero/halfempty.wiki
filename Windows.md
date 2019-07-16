@@ -6,7 +6,7 @@ Follow the standard Linux installation instructions from within the WSL environm
 
 ### Detecting crashes with `cdb`.
 
-First, make sure that `cdb.exe` is in your path, it's part of the Debugging Tools For Windows, which comes with the [Windows SDK](https://developer.microsoft.com/en-us/windows/downloads/windows-10-sdk).
+First, make sure that `cdb.exe` is in your `$PATH`, it's part of the Debugging Tools For Windows, which comes with the [Windows SDK](https://developer.microsoft.com/en-us/windows/downloads/windows-10-sdk).
 
 ```bash
 $ which cdb.exe
