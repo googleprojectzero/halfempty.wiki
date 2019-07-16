@@ -26,7 +26,7 @@ winoutput=`wslpath -am ${tmpoutput}`
 trap 'rm -f ${tmpinput} ${tmpoutput}; exit ${result:=1}' EXIT
 
 # Run your test case
-cdb.exe -s -snul -sxd wob -logo "${winoutput}" -c 'g;q' test.exe "${wininput}"
+cdb.exe -sxd wob -logo "${winoutput}" -c 'g;q' test.exe "${wininput}"
 
 # Search the log for a crash.
 if grep -q 'Access violation - code c0000005' ${tmpoutput}; then
