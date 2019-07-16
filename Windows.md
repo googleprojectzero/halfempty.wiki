@@ -25,7 +25,7 @@ winoutput=`wslpath -am ${tmpoutput}`
 
 trap 'rm -f ${tmpinput} ${tmpoutput}; exit ${result:=1}' EXIT
 
-# Run your test case
+# Run your test case, this example exits after the first exception.
 cdb.exe -sxd wob -logo "${winoutput}" -c 'g;q' test.exe "${wininput}"
 
 # Search the log for a crash.
