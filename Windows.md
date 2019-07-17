@@ -128,5 +128,16 @@ $ uname -r
 $ xxd halfempty.out  
 00000000: 58                                       X
 ```
-
 halfempty correctly found that just the letter 'X' was enough to cause the crash!
+
+#### Advanced Scripting
+
+`cdb` supports a scripting language that you can use to examine the program state in your halfempty script, you invoke cdb with the `-cf filename` argument to run your script.
+
+A simple example to get you started would be testing that a crash is at the expected location:
+
+```
+.if (@rip == target!foo+123) { .printf "__crashed__\n" }
+```
+
+Now you can search the the log for ```__crashed__```.
